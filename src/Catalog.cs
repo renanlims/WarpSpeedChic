@@ -9,6 +9,7 @@ namespace WarpSpeedChic
     class CatalogApp
     {
         public string Name;
+        public bool NeverSuggest;
         public string[] Processes;
         public string[] Services;
     }
@@ -41,7 +42,7 @@ namespace WarpSpeedChic
                 if (line.Length == 0 || line[0] == '#') continue;
                 var parts = line.Split('|');
                 var app = parts.Length == 3
-                    ? new CatalogApp { Name = parts[0].Trim(), Processes = SplitList(parts[1]), Services = SplitList(parts[2]) }
+                    ? new CatalogApp { Name = parts[0].Trim().TrimStart('~'), NeverSuggest = parts[0].Trim().StartsWith("~"), Processes = SplitList(parts[1]), Services = SplitList(parts[2]) }
                     : null;
                 if (app == null || app.Name.Length == 0 || app.Processes.Length == 0)
                     throw new FormatException("Bad catalog line: " + line);

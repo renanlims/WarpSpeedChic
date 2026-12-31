@@ -16,6 +16,8 @@ Close background apps before you play.
 
 Apps marked **Suggested** are common background apps. Hover over a name to see where the program is. Nothing closes unless you tick it.
 
+The app is in English or Portuguese. It follows your Windows display language: Portuguese if Windows is in Portuguese, English for everything else.
+
 ## "Windows protected your PC"
 
 Windows shows this for programs from publishers it does not recognise. Avoiding it usually means paying for a signing certificate, which this free project does not have. To continue, choose **More info**, then **Run anyway**. If you would rather not trust a download, read the code here and [build it yourself](#build-it-yourself).
@@ -69,7 +71,7 @@ If you're comfortable with GitHub, you can edit the list directly:
 
 3. Choose **Propose changes**, then **Create pull request**, and say how you tested it.
 
-Leave the part after the last `|` empty unless the app restarts itself through a Windows service. Please leave out games and Steam, because closing them could end someone's game. For code changes, run the tests first (see below).
+Leave the part after the last `|` empty unless the app restarts itself through a Windows service. Please leave out games, because closing them could end someone's game. For code changes, run the tests first (see below).
 
 ## Build it yourself
 

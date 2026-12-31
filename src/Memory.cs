@@ -56,8 +56,15 @@ namespace WarpSpeedChic
         public static Dictionary<int, MemoryUse> PerProcess()
         {
             var result = new Dictionary<int, MemoryUse>();
-            foreach (var row in Query(Cimv2, "SELECT IDProcess, WorkingSetPrivate FROM Win32_PerfRawData_PerfProc_Process"))
-                result[Convert.ToInt32(row["IDProcess"])] = new MemoryUse { Ram = Convert.ToInt64(row["WorkingSetPrivate"]) };
+            var webParents = new Dictionary<int, int>();
+            foreach (var row in Query(Cimv2, "SELECT Name, IDProcess, CreatingProcessID, WorkingSetPrivate FROM Win32_PerfRawData_PerfProc_Process"))
+            {
+                var id = Convert.ToInt32(row["IDProcess"]);
+                result[id] = new MemoryUse { Ram = Convert.ToInt64(row["WorkingSetPrivate"]) };
+                // msedgewebview2#3
+                if (((string)row["Name"]).Split('#')[0].Equals("msedgewebview2", StringComparison.OrdinalIgnoreCase))
+                    webParents[id] = Convert.ToInt32(row["CreatingProcessID"]);
+            }
             foreach (var row in Query(Cimv2, "SELECT Name, DedicatedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory"))
             {
                 // pid_1234_luid_0x00000000_0x0000EC79_phys_0
@@ -67,7 +74,25 @@ namespace WarpSpeedChic
                 use.Vram += Convert.ToInt64(row["DedicatedUsage"]);
                 result[id] = use;
             }
+            CreditOwners(result, webParents);
             return result;
+        }
+
+        // Many apps draw their window with Edge's web component. It has no row of its own, so like Task Manager
+        // we count it with the app that started it. The parents are those of the web components only.
+        public static void CreditOwners(Dictionary<int, MemoryUse> memory, Dictionary<int, int> parents)
+        {
+            foreach (var id in parents.Keys)
+            {
+                var owner = parents[id];
+                // Reused process ids could form a loop; real ones are only two or three levels deep.
+                for (var depth = 0; depth < 8 && parents.ContainsKey(owner); depth++) owner = parents[owner];
+                MemoryUse part, total;
+                if (parents.ContainsKey(owner) || !memory.TryGetValue(id, out part) || !memory.TryGetValue(owner, out total)) continue;
+                total.Ram += part.Ram;
+                total.Vram += part.Vram;
+                memory[owner] = total;
+            }
         }
 
         const string Cimv2 = @"root\cimv2";

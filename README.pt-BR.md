@@ -16,6 +16,8 @@ Feche os apps em segundo plano antes de jogar.
 
 Os apps com a etiqueta **Sugerido** são apps comuns de segundo plano. Passe o mouse sobre um nome para ver onde o programa está. Nada é fechado sem você marcar.
 
+O app está em português e em inglês. Ele segue o idioma de exibição do Windows: português se o Windows estiver em português, inglês em qualquer outro caso.
+
 ## "O Windows protegeu o computador"
 
 O Windows mostra esse aviso para programas de fornecedores que ele não reconhece. Evitar isso geralmente exige pagar por um certificado de assinatura, que este projeto gratuito não tem. Para continuar, clique em **Mais informações** e depois em **Executar assim mesmo**. Se preferir não confiar em um download, leia o código aqui e [compile você mesmo](#compile-você-mesmo).
@@ -69,7 +71,7 @@ Se você já conhece o GitHub, pode editar a lista diretamente:
 
 3. Clique em **Propose changes**, depois em **Create pull request**, e conte como você testou.
 
-Deixe vazia a parte depois do último `|`, a não ser que o app se reabra por meio de um serviço do Windows. Deixe de fora jogos e o Steam, porque fechá-los poderia encerrar o jogo de alguém. Para mudanças no código, rode os testes antes (veja abaixo).
+Deixe vazia a parte depois do último `|`, a não ser que o app se reabra por meio de um serviço do Windows. Deixe de fora os jogos, porque fechá-los poderia encerrar o jogo de alguém. Para mudanças no código, rode os testes antes (veja abaixo).
 
 ## Compile você mesmo
 

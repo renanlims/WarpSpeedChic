@@ -81,7 +81,7 @@ namespace WarpSpeedChic
                     {
                         Key = key,
                         Name = app != null ? app.Name : string.IsNullOrWhiteSpace(process.Description) ? process.Name : process.Description.Trim(),
-                        Suggested = app != null && app.Services.Length == 0, // a service means a VPN or remote access: the user's call
+                        Suggested = app != null && !app.NeverSuggest && app.Services.Length == 0, // a service means a VPN or remote access: the user's call
                         Services = app == null ? new string[0] : app.Services,
                         Processes = new List<ProcInfo>()
                     };

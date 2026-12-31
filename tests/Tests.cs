@@ -57,7 +57,7 @@ namespace WarpSpeedChic
             Test("built-in catalog never suggests Steam, AnyDesk or a game", () =>
             {
                 Equal(true, Catalog.All.Count > 10);
-                Equal(false, Catalog.All.SelectMany(a => a.Processes).Any(p => new[] { "steam", "anydesk", "robloxplayerbeta" }.Contains(p.ToLower())));
+                Equal(false, Catalog.All.Where(a => !a.NeverSuggest).SelectMany(a => a.Processes).Any(p => new[] { "steam", "anydesk", "robloxplayerbeta" }.Contains(p.ToLower())));
             });
             Test("anti-cheat and security programs are protected", () =>
             {
@@ -112,6 +112,15 @@ namespace WarpSpeedChic
                 Equal("Tailscale", row.Name);
                 Equal(false, row.Suggested);
             });
+            Test("Steam and its helpers are one row that is never suggested", () =>
+            {
+                var rows = AppScanner.Group(new List<ProcInfo> { Proc(1, @"C:\Steam\bin\cef\steamwebhelper.exe", "Steam Client WebHelper"), Proc(2, @"C:\Steam\steam.exe", "Steam") },
+                    Catalog.All, new Dictionary<int, MemoryUse> { { 1, new MemoryUse { Ram = 33 } }, { 2, new MemoryUse { Ram = 8 } } }, @"C:\Windows");
+                Equal(1, rows.Count);
+                Equal("Steam", rows[0].Name);
+                Equal(41L, rows[0].Ram);
+                Equal(false, rows[0].Suggested);
+            });
             Test("Windows programs are hidden", () => Equal(0, Group(Proc(1, @"C:\WINDOWS\x.exe", "X")).Count));
             Test("catalog programs show even inside Windows", () =>
                 Equal("Phone Link", Group(Proc(1, @"C:\Windows\SystemApps\p\CrossDeviceResume.exe", ""))[0].Name));
@@ -132,6 +141,19 @@ namespace WarpSpeedChic
 
         static void MemoryTests()
         {
+            Test("web components count towards the app that owns them", () =>
+            {
+                var use = new Dictionary<int, MemoryUse>
+                {
+                    { 1, new MemoryUse { Ram = 10 } }, { 2, new MemoryUse { Ram = 20, Vram = 5 } }, { 3, new MemoryUse { Ram = 30 } }, { 4, new MemoryUse { Ram = 40 } }
+                };
+                Memory.CreditOwners(use, new Dictionary<int, int> { { 2, 1 }, { 3, 2 } }); // app 1 > component 2 > component 3
+                Equal(60L, use[1].Ram);
+                Equal(5L, use[1].Vram);
+                Equal(40L, use[4].Ram);
+            });
+            Test("web components whose owners form a loop do not hang", () =>
+                Memory.CreditOwners(new Dictionary<int, MemoryUse>(), new Dictionary<int, int> { { 2, 3 }, { 3, 2 } }));
             const long gb = 1L << 30;
             Test("no VRAM reading gives no figure", () => Equal(null, Memory.PickAdapter(
                 new Dictionary<string, long> { { "a", 8 * gb } }, new Dictionary<string, long>())));
