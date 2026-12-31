@@ -10,9 +10,9 @@ New-Item -ItemType Directory -Force $dist | Out-Null
 $common = @(
     '/nologo', '/optimize', '/nowarn:0649', '/codepage:65001', '/platform:x64', "/lib:$framework,$framework\WPF",
     '/r:PresentationFramework.dll', '/r:PresentationCore.dll', '/r:WindowsBase.dll', '/r:System.Xaml.dll',
-    '/r:System.Management.dll', '/r:System.ServiceProcess.dll', '/r:System.Web.Extensions.dll'
+    '/r:System.Management.dll', '/r:Microsoft.CSharp.dll', '/r:System.ServiceProcess.dll', '/r:System.Web.Extensions.dll'
 )
-foreach ($file in 'catalog.txt', 'MainWindow.xaml', 'app.ico') {
+foreach ($file in 'catalog.txt', 'MainWindow.xaml', 'PermissionDialog.xaml', 'app.ico') {
     if (Test-Path "$src\$file") { $common += "/resource:$src\$file,$file" }
 }
 

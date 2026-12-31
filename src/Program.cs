@@ -19,7 +19,8 @@ namespace WarpSpeedChic
         [STAThread]
         static int Main(string[] args)
         {
-            if (args.Length == 3 && args[0] == Services.Argument) return Services.Execute(args[1], args[2].Split(','));
+            var exitCode = RunAsAdmin(args);
+            if (exitCode != null) return exitCode.Value;
 
             using (var single = new Mutex(false, "WarpSpeedChic"))
             {
@@ -53,6 +54,15 @@ namespace WarpSpeedChic
                 single.ReleaseMutex();
                 return 0;
             }
+        }
+
+        // Null when this is an ordinary start. Anything that begins like an admin request but is not a valid one
+        // is refused, never treated as an ordinary start: that would open the window with admin rights.
+        public static int? RunAsAdmin(string[] args)
+        {
+            if (args.Length == 0 || (args[0] != Services.Argument && args[0] != Permission.Argument)) return null;
+            if (args.Length != 3) return 2;
+            return args[0] == Services.Argument ? Services.Execute(args[1], args[2].Split(',')) : Permission.Execute(args[1], args[2]);
         }
 
         [DllImport("kernel32.dll")]

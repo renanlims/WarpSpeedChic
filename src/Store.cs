@@ -24,6 +24,7 @@ namespace WarpSpeedChic
             public List<ClosedApp> Closed;
             public DateTime BootTime;
             public bool CheckUpdates = true;
+            public bool PermissionOffered;
         }
 
         readonly string file;
@@ -33,6 +34,7 @@ namespace WarpSpeedChic
         public List<ClosedApp> Closed = new List<ClosedApp>();
 
         public bool CheckUpdates = true;
+        public bool PermissionOffered; // the one-time explanation has been shown
 
         public Store(string folder)
         {
@@ -51,6 +53,7 @@ namespace WarpSpeedChic
             if (data == null) return;
 
             CheckUpdates = data.CheckUpdates;
+            PermissionOffered = data.PermissionOffered;
             Ticked.UnionWith((data.Ticked ?? new List<string>()).Where(k => k != null));
             // Boot time is worked out from the clock, so allow it to drift a little.
             if (currentBootTime - data.BootTime.ToUniversalTime() < TimeSpan.FromMinutes(1))
@@ -75,7 +78,7 @@ namespace WarpSpeedChic
         public void Save()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
-            var data = new Data { Ticked = Ticked.ToList(), Closed = Closed, BootTime = bootTime, CheckUpdates = CheckUpdates };
+            var data = new Data { Ticked = Ticked.ToList(), Closed = Closed, BootTime = bootTime, CheckUpdates = CheckUpdates, PermissionOffered = PermissionOffered };
             var temp = file + ".tmp";
             File.WriteAllText(temp, new JavaScriptSerializer().Serialize(data));
             if (File.Exists(file)) File.Replace(temp, file, null);

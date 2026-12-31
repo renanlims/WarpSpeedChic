@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Markup;
 using System.Windows.Media.Imaging;
@@ -68,7 +69,7 @@ namespace WarpSpeedChic
         readonly FrameworkElement vramPanel, vramHeader;
         readonly ItemsControl apps;
         readonly Button start, done, tickSuggested, refresh, update;
-        readonly CheckBox checkUpdates;
+        readonly CheckBox checkUpdates, skipPrompt;
         List<RowView> rows = new List<RowView>();
         Release available;
         bool busy;
@@ -76,7 +77,7 @@ namespace WarpSpeedChic
         public MainWindow(Store store)
         {
             this.store = store;
-            Window = LoadXaml(Strings.Texts[Strings.Language]);
+            Window = LoadXaml("MainWindow.xaml", Strings.Texts[Strings.Language]);
             ramFree = Find<TextBlock>("RamFree");
             vramFree = Find<TextBlock>("VramFree");
             message = Find<TextBlock>("Message");
@@ -89,12 +90,13 @@ namespace WarpSpeedChic
             refresh = Find<Button>("Refresh");
             update = Find<Button>("Update");
             checkUpdates = Find<CheckBox>("CheckUpdates");
+            skipPrompt = Find<CheckBox>("SkipPrompt");
 
             using (var icon = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico"))
                 Window.Icon = BitmapFrame.Create(icon, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             checkUpdates.IsChecked = store.CheckUpdates;
             Window.Closing += (s, e) => e.Cancel = busy; // finish first, so what was closed is remembered
-            Window.SourceInitialized += (s, e) => ColourTitleBar();
+            Window.SourceInitialized += (s, e) => ColourTitleBar(Window);
 
             start.Click += async (s, e) => await Run("Closing", CloseTicked);
             done.Click += async (s, e) => await Run("Reopening", ReopenClosed);
@@ -107,11 +109,13 @@ namespace WarpSpeedChic
                 store.Save();
                 if (store.CheckUpdates) await LookForUpdate();
             };
+            skipPrompt.Click += async (s, e) => await Run("Changing", ChangePermission);
             UpdateButtons();
         }
 
         public async Task Open()
         {
+            ShowPermission();
             Window.Show();
             await Run("Looking", async () => { await Scan(); return ""; });
             if (store.CheckUpdates) await LookForUpdate();
@@ -177,13 +181,14 @@ namespace WarpSpeedChic
                 ramBefore = Memory.FreeRam();
                 vramBefore = Memory.FreeVram();
                 // Look again: apps start and stop helpers all the time. Only what was ticked on screen is closed.
-                return Closer.Close(ReadRows().Where(r => shown.Contains(r.Key)).ToList(), WaitForAppsMs, AskForce, Services.RunElevated);
+                return Closer.Close(ReadRows().Where(r => shown.Contains(r.Key)).ToList(), WaitForAppsMs, AskForce, ChangeServices);
             });
             store.AddClosed(result.Closed);
             store.Save(); // before anything else, so a stopped service is never forgotten
             await Task.Delay(3000); // time for Windows to hand the memory back, and for apps that restart themselves to do so
             var ramAfter = Memory.FreeRam();
             var vramAfter = await Task.Run(() => Memory.FreeVram());
+            ShowPermission();
             await Scan();
             result.NoteStillRunning(rows.Select(r => r.Row.Key));
             return Summary(result, ramAfter - ramBefore, vramAfter - vramBefore);
@@ -193,6 +198,58 @@ namespace WarpSpeedChic
         {
             return Window.Dispatcher.Invoke(() => MessageBox.Show(Window, string.Format(Strings.Get("Force"), string.Join("\n", names)),
                 Strings.Get("ForceTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes);
+        }
+
+        // Runs in the background. The first time, explains the admin prompt before Windows shows it.
+        bool ChangeServices(string verb, string[] names)
+        {
+            if (!Permission.Installed && !store.PermissionOffered)
+            {
+                var always = Window.Dispatcher.Invoke(() => ExplainPermission("JustNow"));
+                if (always == null) return false;
+                store.PermissionOffered = true;
+                if (always.Value && !Permission.Grant()) return false;
+            }
+            return (Permission.Installed && Permission.ChangeServices(verb, names)) || Services.RunElevated(verb, names);
+        }
+
+        // True for "always allow", false for the other button, null when the window was closed.
+        bool? ExplainPermission(string otherButton)
+        {
+            var dialog = LoadXaml("PermissionDialog.xaml", Strings.Texts[Strings.Language]);
+            foreach (System.Collections.DictionaryEntry resource in Window.Resources) dialog.Resources[resource.Key] = resource.Value;
+            if (Window.IsVisible) dialog.Owner = Window;
+            dialog.SourceInitialized += (s, e) => ColourTitleBar(dialog);
+            ((TextBlock)dialog.FindName("Why")).Text = string.Format(Strings.Get("PermissionWhy"), string.Join(", ", ServiceApps()));
+            bool? answer = null;
+            var other = (Button)dialog.FindName("Other");
+            other.Content = Strings.Get(otherButton);
+            other.Click += (s, e) => { answer = false; dialog.Close(); };
+            ((Button)dialog.FindName("Always")).Click += (s, e) => { answer = true; dialog.Close(); };
+            dialog.PreviewKeyDown += (s, e) => { if (e.Key == Key.Escape) dialog.Close(); };
+            dialog.ShowDialog();
+            return answer;
+        }
+
+        async Task<string> ChangePermission()
+        {
+            var wanted = skipPrompt.IsChecked == true;
+            var agreed = !wanted || ExplainPermission("Cancel") == true;
+            var changed = agreed && await Task.Run(() => wanted ? Permission.Grant() : Permission.Remove());
+            ShowPermission();
+            return Strings.Get(!changed ? "PermissionFailed" : wanted ? "PermissionOn" : "PermissionOff");
+        }
+
+        // The choice only matters on PCs with an app that needs it.
+        void ShowPermission()
+        {
+            skipPrompt.IsChecked = Permission.Installed;
+            skipPrompt.Visibility = skipPrompt.IsChecked == true || Catalog.All.Any(a => a.Services.Any(Services.IsPresent)) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        static IEnumerable<string> ServiceApps()
+        {
+            return Catalog.All.Where(a => a.Services.Length > 0).Select(a => a.Name);
         }
 
         public static string Summary(CloseResult result, long ramGain, long? vramGain)
@@ -216,13 +273,14 @@ namespace WarpSpeedChic
             var failed = await Task.Run(() =>
             {
                 var running = new HashSet<string>(ReadRows().Select(r => r.Key));
-                var names = Closer.Reopen(closed, running, Services.RunElevated);
+                var names = Closer.Reopen(closed, running, ChangeServices);
                 Thread.Sleep(1500); // so the list below shows them
                 return names;
             });
             // Keep only apps whose service did not start, so the button can try them again.
             store.Closed = closed.Where(c => failed.Contains(c.Name) && c.Services != null && c.Services.Length > 0).ToList();
             store.Save();
+            ShowPermission();
             await Scan();
             return failed.Count == 0 ? Strings.Get("WelcomeBack") : string.Format(Strings.Get("NotReopened"), string.Join(", ", failed));
         }
@@ -270,6 +328,7 @@ namespace WarpSpeedChic
             refresh.IsEnabled = !busy;
             update.IsEnabled = !busy;
             apps.IsEnabled = !busy;
+            skipPrompt.IsEnabled = !busy;
         }
 
         public void Say(string text)
@@ -285,9 +344,9 @@ namespace WarpSpeedChic
             return megabytes >= 1000 ? (megabytes / 1024).ToString("0.0") + " GB" : megabytes.ToString("0") + " MB";
         }
 
-        public static Window LoadXaml(Dictionary<string, string> texts)
+        public static Window LoadXaml(string file, Dictionary<string, string> texts)
         {
-            return (Window)XamlReader.Parse(Regex.Replace(Catalog.ReadResource("MainWindow.xaml"), @"(?<="")\{\{(\w+)\}\}", m => SecurityElement.Escape(texts[m.Groups[1].Value])));
+            return (Window)XamlReader.Parse(Regex.Replace(Catalog.ReadResource(file), @"(?<="")\{\{(\w+)\}\}", m => SecurityElement.Escape(texts[m.Groups[1].Value])));
         }
 
         T Find<T>(string name) where T : class
@@ -296,9 +355,9 @@ namespace WarpSpeedChic
         }
 
         // Windows 11 takes the exact colour; Windows 10 just goes dark.
-        void ColourTitleBar()
+        static void ColourTitleBar(Window window)
         {
-            var handle = new WindowInteropHelper(Window).Handle;
+            var handle = new WindowInteropHelper(window).Handle;
             int dark = 1, walnut = 0x171C2B; // BGR
             DwmSetWindowAttribute(handle, 20, ref dark, 4);
             DwmSetWindowAttribute(handle, 35, ref walnut, 4);

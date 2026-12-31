@@ -4,7 +4,7 @@ Close background apps before you play.
 
 [Leia em português](README.pt-BR.md)
 
-**[Download WarpSpeedChic.exe](https://github.com/renanlims/WarpSpeedChic/releases/latest/download/WarpSpeedChic.exe)** for Windows 10 or 11, 64-bit. There is nothing to install.
+**[Download WarpSpeedChic.exe](https://github.com/renanlims/WarpSpeedChic/releases/latest/download/WarpSpeedChic.exe)** for Windows 10 or 11, 64-bit. There is no setup to run.
 
 ![The app listing running programs with the RAM and VRAM each one uses](docs/screenshot-en.png)
 
@@ -26,8 +26,21 @@ Windows shows this for programs from publishers it does not recognise. Avoiding 
 - Reopened apps start fresh. They may not return to exactly where you left them.
 - Nothing is uninstalled or permanently disabled. The list of closed apps is forgotten when you restart the PC.
 - Windows components and known antivirus and anti-cheat programs are left out of the list.
-- A few apps, such as Parsec and Tailscale, restart themselves through a Windows service. Closing those shows the Windows admin prompt. Nothing else needs admin rights. They are never suggested, because you may rely on them for remote access or a VPN.
+- A few apps, such as Parsec and Tailscale, restart themselves through a Windows service. Closing those needs admin permission, and nothing else does. See [Skipping the admin prompt](#skipping-the-admin-prompt). They are never suggested, because you may rely on them for remote access or a VPN.
 - Steam and games are never suggested, because closing Steam can close your game.
+
+## Skipping the admin prompt
+
+If you close apps such as Parsec or Tailscale, Windows asks for admin permission each time. The first time, WarpSpeedChic explains this and offers **Always allow**, so you only approve it once.
+
+Choosing it adds two things to your PC:
+
+- a copy of the app in `C:\Program Files\WarpSpeedChic`, where only administrators can change it
+- a Windows scheduled task named `WarpSpeedChic` that runs that copy with system rights
+
+The copy only closes or starts apps that have a service listed in [`src/catalog.txt`](src/catalog.txt), and refuses anything else. Other programs on your account could also use it to close or start those same apps. Windows asks once more after each WarpSpeedChic update, because the copy has to be replaced.
+
+To remove both, untick **Skip the admin prompt**. Do this before deleting the app.
 
 ## Privacy
 

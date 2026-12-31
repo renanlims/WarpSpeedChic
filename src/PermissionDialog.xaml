@@ -1,0 +1,20 @@
+<!-- Colours and button styles come from MainWindow.xaml. -->
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{{PermissionTitle}}" Width="500" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" UseLayoutRounding="True"
+        Background="{DynamicResource Walnut}" Foreground="{DynamicResource Cream}"
+        FontFamily="Bahnschrift, Segoe UI" FontSize="15">
+  <StackPanel Margin="24,20">
+    <TextBlock Text="{{PermissionTitle}}" FontSize="24" FontWeight="Bold" FontStretch="Condensed" Foreground="{DynamicResource Mustard}"/>
+    <TextBlock x:Name="Why" TextWrapping="Wrap" Margin="0,8,0,0"/>
+    <TextBlock Text="{{PermissionWhat}}" FontWeight="Bold" TextWrapping="Wrap" Margin="0,18,0,0"/>
+    <TextBlock Text="{{PermissionAdds}}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+    <TextBlock Text="{{PermissionRisk}}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+    <TextBlock Text="{{PermissionUndo}}" TextWrapping="Wrap" Margin="0,10,0,0"/>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+      <Button x:Name="Other" Margin="0,0,10,0"/>
+      <Button x:Name="Always" Content="{{Always}}" Background="{DynamicResource Mustard}" BorderBrush="{DynamicResource Mustard}" Foreground="{DynamicResource Walnut}" FontWeight="Bold"/>
+    </StackPanel>
+  </StackPanel>
+</Window>

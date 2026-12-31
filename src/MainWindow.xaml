@@ -1,7 +1,7 @@
 <!-- {{Name}} is replaced with the text of that name from Strings.cs. -->
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="WarpSpeedChic" Width="640" Height="720" MinWidth="560" MinHeight="460"
+        Title="WarpSpeedChic" Width="640" Height="720" MinWidth="600" MinHeight="460"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
         Background="{DynamicResource Walnut}" Foreground="{DynamicResource Cream}"
         FontFamily="Bahnschrift, Segoe UI" FontSize="15">
@@ -114,7 +114,10 @@
     </Grid>
 
     <DockPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
-      <CheckBox x:Name="CheckUpdates" DockPanel.Dock="Left" Content="{{CheckUpdates}}" Foreground="{StaticResource Sand}"/>
+      <StackPanel DockPanel.Dock="Left" VerticalAlignment="Center">
+        <CheckBox x:Name="CheckUpdates" Content="{{CheckUpdates}}" Foreground="{StaticResource Sand}"/>
+        <CheckBox x:Name="SkipPrompt" Content="{{SkipPrompt}}" Foreground="{StaticResource Sand}" Margin="0,8,0,0" Visibility="Collapsed"/>
+      </StackPanel>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
         <Button x:Name="Done" Content="{{Done}}" Margin="0,0,10,0"/>
         <Button x:Name="Start" Content="{{Start}}" Background="{StaticResource Mustard}" BorderBrush="{StaticResource Mustard}" Foreground="{StaticResource Walnut}" FontWeight="Bold" Padding="20,10"/>

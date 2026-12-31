@@ -4,7 +4,7 @@ Feche os apps em segundo plano antes de jogar.
 
 [Read in English](README.md)
 
-**[Baixar WarpSpeedChic.exe](https://github.com/renanlims/WarpSpeedChic/releases/latest/download/WarpSpeedChic.exe)** para Windows 10 ou 11, 64 bits. Não precisa instalar nada.
+**[Baixar WarpSpeedChic.exe](https://github.com/renanlims/WarpSpeedChic/releases/latest/download/WarpSpeedChic.exe)** para Windows 10 ou 11, 64 bits. Não tem instalador.
 
 ![O app listando os programas abertos com a RAM e a VRAM que cada um usa](docs/screenshot-pt.png)
 
@@ -26,8 +26,21 @@ O Windows mostra esse aviso para programas de fornecedores que ele não reconhec
 - Os apps reabertos começam do zero. Podem não voltar exatamente para onde você estava.
 - Nada é desinstalado nem desativado de forma permanente. A lista de apps fechados é esquecida quando você reinicia o PC.
 - Componentes do Windows e programas conhecidos de antivírus e anti-cheat não aparecem na lista.
-- Alguns apps, como Parsec e Tailscale, se reabrem sozinhos por meio de um serviço do Windows. Para fechá-los, o Windows pede permissão de administrador. Nada mais precisa dessa permissão. Eles nunca são sugeridos, porque você pode depender deles para acesso remoto ou VPN.
+- Alguns apps, como Parsec e Tailscale, se reabrem sozinhos por meio de um serviço do Windows. Fechá-los exige permissão de administrador, e nada mais exige. Veja [Pular o aviso de administrador](#pular-o-aviso-de-administrador). Eles nunca são sugeridos, porque você pode depender deles para acesso remoto ou VPN.
 - O Steam e os jogos nunca são sugeridos, porque fechar o Steam pode fechar o seu jogo.
+
+## Pular o aviso de administrador
+
+Se você fecha apps como Parsec ou Tailscale, o Windows pede permissão de administrador toda vez. Na primeira vez, o WarpSpeedChic explica isso e oferece **Sempre permitir**, para você aprovar uma vez só.
+
+Essa opção adiciona duas coisas ao seu PC:
+
+- uma cópia do app em `C:\Program Files\WarpSpeedChic`, onde só administradores podem alterá-la
+- uma tarefa agendada do Windows chamada `WarpSpeedChic`, que executa essa cópia com permissões de sistema
+
+A cópia só fecha ou abre apps que têm um serviço listado em [`src/catalog.txt`](src/catalog.txt) e recusa qualquer outra coisa. Outros programas da sua conta também poderiam usá-la para fechar ou abrir esses mesmos apps. O Windows pergunta mais uma vez depois de cada atualização do WarpSpeedChic, porque a cópia precisa ser trocada.
+
+Para remover as duas, desmarque **Pular aviso de admin**. Faça isso antes de apagar o app.
 
 ## Privacidade
 

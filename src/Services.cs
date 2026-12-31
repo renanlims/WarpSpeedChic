@@ -2,7 +2,6 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
-using System.Reflection;
 using System.Security.Principal;
 using System.ServiceProcess;
 
@@ -26,6 +25,15 @@ namespace WarpSpeedChic
                 using (var service = new ServiceController(name)) return service.Status == ServiceControllerStatus.Running;
             }
             catch (InvalidOperationException) { return false; } // not installed
+        }
+
+        public static bool IsPresent(string name)
+        {
+            try
+            {
+                using (var service = new ServiceController(name)) return service.Status != 0;
+            }
+            catch (InvalidOperationException) { return false; }
         }
 
         // Parsec keeps a SYSTEM process going after its service stops, and that process reopens the app.
@@ -76,20 +84,7 @@ namespace WarpSpeedChic
         public static bool RunElevated(string verb, string[] names)
         {
             if (!Allowed(names)) return false;
-            try
-            {
-                var start = new ProcessStartInfo(Assembly.GetExecutingAssembly().Location, Argument + " " + verb + " \"" + string.Join(",", names) + "\"")
-                {
-                    Verb = "runas",
-                    UseShellExecute = true
-                };
-                using (var process = Process.Start(start))
-                {
-                    process.WaitForExit();
-                    return process.ExitCode == 0;
-                }
-            }
-            catch (Win32Exception) { return false; }
+            return Permission.RunElevated(Argument + " " + verb + " \"" + string.Join(",", names) + "\"");
         }
 
         // Exit code: 0 done, 1 a service would not change, 2 refused.

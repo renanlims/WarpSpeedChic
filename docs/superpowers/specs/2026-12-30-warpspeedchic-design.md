@@ -51,6 +51,8 @@ Not part of this build. A small "Game profiles" link opens a separate view, so t
 
 **Updates.** On opening, check the latest GitHub release. If it is newer, show "Update available"; one click downloads it, verifies it against the SHA-256 GitHub publishes for the file, swaps the exe and restarts. Never install without the click. A setting turns the check off. If offline, stay quiet. If the exe's folder cannot be written to, open the release page instead. **(call)**
 
+**One-time permission (optional).** The first time a service has to change, explain the admin prompt and offer "Always allow". That installs a copy of the app in Program Files and a scheduled task that runs it as SYSTEM, which this user may start. It accepts only catalog services. It is replaced, with one prompt, after an update, and removed by unticking "Skip the admin prompt".
+
 ## Constraints
 
 - Windows 10 and 11, 64-bit.

@@ -303,6 +303,14 @@ namespace WarpSpeedChic
                 var result = Closer.Close(new List<AppRow> { row }, 500, neverAsk, (verb, names) => true);
                 Equal("EventLog", string.Join(",", result.Closed.Single().Services));
             });
+            Test("the admin side refuses anything that is not exactly right", () =>
+            {
+                foreach (var line in new[] { "--services", "--services stop", "--services stop WinDefend", "--services stop Parsec extra",
+                    "--services stop $(Arg1)", "--services format Parsec", "--permission", "--permission install", "--permission install nonsense", "--permission other S-1-5-18" })
+                    Equal(2, Program.RunAsAdmin(line.Split(' ')));
+                Equal(null, Program.RunAsAdmin(new string[0])); // opens the window as usual
+                Equal(null, Program.RunAsAdmin(new[] { "something" }));
+            });
             Test("programs run by Windows itself are found, and ours are not mistaken for them", () =>
             {
                 Equal(true, Services.HasSystemProcess(new[] { "nothing", "winlogon" })); // on every PC, always SYSTEM
@@ -414,11 +422,14 @@ namespace WarpSpeedChic
                 var store = new Store(folder);
                 store.Load(DateTime.UtcNow);
                 Equal(true, store.CheckUpdates);
+                Equal(false, store.PermissionOffered);
                 store.CheckUpdates = false;
+                store.PermissionOffered = true;
                 store.Save();
                 store = new Store(folder);
                 store.Load(DateTime.UtcNow);
                 Equal(false, store.CheckUpdates);
+                Equal(true, store.PermissionOffered);
             }));
         }
 
@@ -435,13 +446,15 @@ namespace WarpSpeedChic
                     for (var i = 0; i < 3; i++) Equal(english[key].Contains("{" + i + "}"), portuguese[key].Contains("{" + i + "}"));
                 }
             });
-            Test("the window loads in both languages", () =>
+            Test("the windows load in both languages", () =>
             {
                 foreach (var language in new[] { "en", "pt" })
-                    Equal("WarpSpeedChic", MainWindow.LoadXaml(Strings.Texts[language]).Title);
+                    Equal(Strings.Texts[language]["PermissionTitle"], MainWindow.LoadXaml("PermissionDialog.xaml", Strings.Texts[language]).Title);
+                foreach (var language in new[] { "en", "pt" })
+                    Equal("WarpSpeedChic", MainWindow.LoadXaml("MainWindow.xaml", Strings.Texts[language]).Title);
             });
             Test("a text missing from the window file is an error", () =>
-                Throws<KeyNotFoundException>(() => MainWindow.LoadXaml(new Dictionary<string, string>())));
+                Throws<KeyNotFoundException>(() => MainWindow.LoadXaml("MainWindow.xaml", new Dictionary<string, string>())));
             Test("memory sizes are readable", () =>
             {
                 Equal((1.5).ToString("0.0") + " GB", MainWindow.Size(1610612736));
