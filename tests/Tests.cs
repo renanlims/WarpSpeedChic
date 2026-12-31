@@ -34,6 +34,7 @@ namespace WarpSpeedChic
             ScannerTests();
             MemoryTests();
             StoreTests();
+            CloserTests();
             Console.WriteLine(passed + " passed, " + failed + " failed");
             return failed == 0 ? 0 : 1;
         }
@@ -171,6 +172,135 @@ namespace WarpSpeedChic
                     Equal(0, store.Ticked.Count + store.Closed.Count);
                 }
             }));
+        }
+
+        static readonly string helperPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TestHelper.exe");
+        static readonly List<Process> helpers = new List<Process>();
+
+        static ProcInfo StartHelper(string mode)
+        {
+            var process = Process.Start(helperPath, mode);
+            helpers.Add(process);
+            if (mode == "hidden") System.Threading.Thread.Sleep(500);
+            else for (var i = 0; i < 50 && !Closer.HasWindow(process.Id); i++) System.Threading.Thread.Sleep(100);
+            return new ProcInfo { Id = process.Id, Name = "TestHelper", Path = helperPath, Started = process.StartTime };
+        }
+
+        static AppRow Row(string key, params ProcInfo[] processes)
+        {
+            return new AppRow { Key = key, Name = key, Services = new string[0], Processes = processes.ToList() };
+        }
+
+        static bool Running(ProcInfo info)
+        {
+            return !helpers.Single(h => h.Id == info.Id).HasExited;
+        }
+
+        static readonly Func<List<string>, bool> neverAsk = names => { throw new Exception("asked about " + string.Join(",", names)); };
+        static readonly Func<string, string[], bool> noServices = (verb, names) => { throw new Exception("touched services"); };
+
+        static void HelperTest(string name, Action body)
+        {
+            Test(name, () =>
+            {
+                try { body(); }
+                finally
+                {
+                    foreach (var helper in helpers) if (!helper.HasExited) { helper.Kill(); helper.WaitForExit(); }
+                    helpers.Clear();
+                }
+            });
+        }
+
+        static void CloserTests()
+        {
+            foreach (var mode in new[] { "normal", "hidden" })
+                HelperTest(mode + " app closes without a question", () =>
+                {
+                    var app = StartHelper(mode);
+                    var result = Closer.Close(new List<AppRow> { Row("a", app) }, 3000, neverAsk, noServices);
+                    Equal(false, Running(app));
+                    Equal(helperPath, result.Closed.Single().Path);
+                    Equal(0, result.Failed.Count);
+                });
+            HelperTest("app that refuses stays open, helpers included, when the answer is no", () =>
+            {
+                var app = StartHelper("stubborn");
+                var background = StartHelper("hidden");
+                List<string> asked = null;
+                var result = Closer.Close(new List<AppRow> { Row("editor", app, background) }, 500, names => { asked = names; return false; }, noServices);
+                Equal("editor", asked.Single());
+                Equal(true, Running(app) && Running(background));
+                Equal("editor", result.Failed.Single());
+                Equal(0, result.Closed.Count);
+            });
+            HelperTest("app that refuses is closed when the answer is yes", () =>
+            {
+                var app = StartHelper("stubborn");
+                var result = Closer.Close(new List<AppRow> { Row("editor", app) }, 500, names => true, noServices);
+                Equal(false, Running(app));
+                Equal(1, result.Closed.Count);
+            });
+            HelperTest("app that already exited is not an error", () =>
+            {
+                var app = StartHelper("hidden");
+                helpers[0].Kill();
+                helpers[0].WaitForExit();
+                Equal(0, Closer.Close(new List<AppRow> { Row("a", app) }, 500, neverAsk, noServices).Failed.Count);
+            });
+            HelperTest("a different program that reused the id is left alone", () =>
+            {
+                var app = StartHelper("normal");
+                app.Started = app.Started.AddHours(-1);
+                Closer.Close(new List<AppRow> { Row("a", app) }, 500, neverAsk, noServices);
+                Equal(true, Running(app));
+            });
+            HelperTest("declined admin prompt still closes the other apps", () =>
+            {
+                var app = StartHelper("hidden");
+                var withService = Row("s");
+                withService.Services = new[] { "EventLog" }; // running on every PC; only passed to the fake below
+                string call = null;
+                var result = Closer.Close(new List<AppRow> { withService, Row("a", app) }, 500, neverAsk,
+                    (verb, names) => { call = verb + " " + string.Join(",", names); return false; });
+                Equal("stop EventLog", call);
+                Equal(true, result.ServicesDeclined);
+                Equal(false, Running(app));
+            });
+            HelperTest("stopped services are remembered for reopening", () =>
+            {
+                var row = Row("s", StartHelper("hidden"));
+                row.Services = new[] { "EventLog", "NoSuchService" };
+                var result = Closer.Close(new List<AppRow> { row }, 500, neverAsk, (verb, names) => true);
+                Equal("EventLog", string.Join(",", result.Closed.Single().Services));
+            });
+            Test("only catalog services may be changed", () =>
+            {
+                Equal(true, Services.Allowed(new[] { "Parsec" }));
+                Equal(false, Services.Allowed(new[] { "Parsec", "WinDefend" }));
+                Equal(false, Services.Allowed(new string[0]));
+                Equal(2, Services.Execute("stop", new[] { "WinDefend" }));
+                Equal(2, Services.Execute("delete", new[] { "Parsec" }));
+            });
+            HelperTest("reopen starts what it can and names what is gone", () =>
+            {
+                var before = Process.GetProcessesByName("TestHelper").Length;
+                var failedNames = Closer.Reopen(new List<ClosedApp> {
+                    new ClosedApp { Key = "gone", Name = "Gone", Path = @"C:\no\such.exe" },
+                    new ClosedApp { Key = "a", Name = "A", Path = helperPath },
+                    new ClosedApp { Key = "b", Name = "B", Path = helperPath } }, new HashSet<string> { "b" }, noServices);
+                helpers.AddRange(Process.GetProcessesByName("TestHelper"));
+                Equal("Gone", string.Join(",", failedNames));
+                Equal(before + 1, helpers.Count);
+            });
+            Test("reopen starts services even for an app that is running", () =>
+            {
+                string call = null;
+                var app = new ClosedApp { Key = "s", Name = "S", Path = helperPath, Services = new[] { "Parsec" } };
+                var failedNames = Closer.Reopen(new List<ClosedApp> { app }, new HashSet<string> { "s" }, (verb, names) => { call = verb + " " + names[0]; return false; });
+                Equal("start Parsec", call);
+                Equal("S", failedNames.Single());
+            });
         }
     }
 }
