@@ -1,0 +1,48 @@
+# Common background apps that are usually safe to close before playing.
+# Format: Name | process, process | service, service
+#  - Processes are .exe names without ".exe". The first one is the app itself; it is what gets reopened.
+#  - Services are only for apps that restart themselves. Leave empty otherwise.
+# Please do not add Steam (closing it can close a running game) or remote-access tools people rely on.
+
+# Browsers
+Opera GX | opera, opera_crashreporter, browser_assistant |
+Microsoft Edge | msedge, EdgeGameAssist |
+Firefox | firefox |
+Google Chrome | chrome |
+Brave | brave |
+
+# Chat and meetings
+Discord | Discord |
+WhatsApp | WhatsApp.Root, WhatsApp |
+Microsoft Teams | ms-teams |
+Slack | slack |
+Zoom | Zoom |
+Telegram | Telegram |
+Skype | Skype |
+
+# Recording and overlays
+Medal | Medal, MedalEncoder |
+Overwolf | Overwolf |
+Loom | Loom |
+Otter | Otter |
+
+# Music
+Spotify | Spotify |
+Deezer | Deezer |
+
+# Game launchers and leftovers
+Epic Games Launcher | EpicGamesLauncher, EpicWebHelper |
+Roblox | RobloxPlayerBeta, RobloxCrashHandler |
+EA app | EADesktop, EALauncher |
+Ubisoft Connect | UbisoftConnect, upc, UplayWebCore |
+GOG Galaxy | GalaxyClient, GalaxyClient Helper |
+Battle.net | Battle.net |
+
+# Tools
+Phone Link | PhoneExperienceHost, CrossDeviceResume, CrossDeviceService |
+Gemini | GeminiAppLauncher, GeminiCrashpadHandler |
+Free Download Manager | fdm |
+OneDrive | OneDrive |
+Adobe Creative Cloud | Creative Cloud, Creative Cloud Helper, Adobe Desktop Service, CCXProcess, CoreSync |
+Parsec | parsecd | Parsec
+Tailscale | tailscale-ipn | Tailscale
