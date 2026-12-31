@@ -71,7 +71,7 @@ namespace WarpSpeedChic
             {
                 CatalogApp app;
                 known.TryGetValue(process.Name, out app);
-                if (Catalog.IsProtected(process.Name) || (app == null && IsInside(process.Path, windowsDir))) continue;
+                if (Catalog.IsProtected(process.Name) || process.Path.IndexOf(@"\Windows Defender", StringComparison.OrdinalIgnoreCase) >= 0 || (app == null && IsInside(process.Path, windowsDir))) continue;
 
                 var key = (app == null ? process.Name : app.Processes[0]).ToLowerInvariant();
                 AppRow row;

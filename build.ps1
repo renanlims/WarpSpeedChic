@@ -8,7 +8,7 @@ $dist = "$PSScriptRoot\dist"
 New-Item -ItemType Directory -Force $dist | Out-Null
 
 $common = @(
-    '/nologo', '/optimize', '/codepage:65001', '/platform:x64', "/lib:$framework,$framework\WPF",
+    '/nologo', '/optimize', '/nowarn:0649', '/codepage:65001', '/platform:x64', "/lib:$framework,$framework\WPF",
     '/r:PresentationFramework.dll', '/r:PresentationCore.dll', '/r:WindowsBase.dll', '/r:System.Xaml.dll',
     '/r:System.Management.dll', '/r:System.ServiceProcess.dll', '/r:System.Web.Extensions.dll'
 )

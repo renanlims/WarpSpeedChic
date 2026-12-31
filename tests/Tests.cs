@@ -28,6 +28,7 @@ namespace WarpSpeedChic
             throw new Exception("expected " + typeof(T).Name);
         }
 
+        [STAThread]
         static int Main()
         {
             CatalogTests();
@@ -36,6 +37,7 @@ namespace WarpSpeedChic
             StoreTests();
             CloserTests();
             UpdaterTests();
+            WindowTests();
             Console.WriteLine(passed + " passed, " + failed + " failed");
             return failed == 0 ? 0 : 1;
         }
@@ -102,6 +104,11 @@ namespace WarpSpeedChic
             Test("folder merely starting with Windows is not hidden", () =>
                 Equal(1, Group(Proc(1, @"C:\WindowsOld\y.exe", "Y")).Count));
             Test("protected programs are hidden", () => Equal(0, Group(Proc(1, @"D:\g\EasyAntiCheat.exe", "EAC")).Count));
+            Test("Microsoft Defender is hidden wherever it is installed", () =>
+            {
+                Equal(0, Group(Proc(1, @"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\Helper.exe", "D")).Count);
+                Equal(0, Group(Proc(1, @"C:\Program Files\Windows Defender Advanced Threat Protection\x.exe", "D")).Count);
+            });
             Test("process without a memory reading still shows", () =>
                 Equal(0L, AppScanner.Group(new List<ProcInfo> { Proc(1, @"C:\a\foo.exe", "") }, new List<CatalogApp>(),
                     new Dictionary<int, MemoryUse>(), @"C:\Windows")[0].Ram));
@@ -374,6 +381,54 @@ namespace WarpSpeedChic
                 store = new Store(folder);
                 store.Load(DateTime.UtcNow);
                 Equal(false, store.CheckUpdates);
+            }));
+        }
+
+        static void WindowTests()
+        {
+            Test("both languages say everything, with the same blanks to fill", () =>
+            {
+                var english = Strings.Texts["en"];
+                var portuguese = Strings.Texts["pt"];
+                Equal(string.Join(",", english.Keys.OrderBy(k => k)), string.Join(",", portuguese.Keys.OrderBy(k => k)));
+                foreach (var key in english.Keys)
+                {
+                    Equal(false, string.IsNullOrWhiteSpace(english[key]) || string.IsNullOrWhiteSpace(portuguese[key]));
+                    for (var i = 0; i < 3; i++) Equal(english[key].Contains("{" + i + "}"), portuguese[key].Contains("{" + i + "}"));
+                }
+            });
+            Test("the window loads in both languages", () =>
+            {
+                foreach (var language in new[] { "en", "pt" })
+                    Equal("WarpSpeedChic", MainWindow.LoadXaml(Strings.Texts[language]).Title);
+            });
+            Test("a text missing from the window file is an error", () =>
+                Throws<KeyNotFoundException>(() => MainWindow.LoadXaml(new Dictionary<string, string>())));
+            Test("memory sizes are readable", () =>
+            {
+                Equal((1.5).ToString("0.0") + " GB", MainWindow.Size(1610612736));
+                Equal("375 MB", MainWindow.Size(375L << 20));
+                Equal("0 MB", MainWindow.Size(0));
+            });
+            Test("summary celebrates only when something closed", () =>
+            {
+                var result = new CloseResult();
+                result.Failed.Add("Editor");
+                var text = MainWindow.Summary(result, 0, null);
+                Equal(false, text.Contains(Strings.Get("AllSet")));
+                Equal(true, text.Contains("Editor"));
+                result.Closed.Add(new ClosedApp { Key = "a", Name = "A" });
+                Equal(true, MainWindow.Summary(result, 1L << 30, null).Contains(Strings.Get("AllSet")));
+            });
+            Test("closing twice remembers both rounds without duplicates", () => InTempFolder(folder =>
+            {
+                var store = new Store(folder);
+                store.AddClosed(new[] { new ClosedApp { Key = "a", Name = "A", Path = "old", Services = new[] { "S" } }, new ClosedApp { Key = "b", Name = "B" } });
+                store.AddClosed(new[] { new ClosedApp { Key = "A", Name = "A", Path = "new", Services = new string[0] } });
+                Equal(2, store.Closed.Count);
+                var app = store.Closed.Single(c => c.Name == "A");
+                Equal("new", app.Path);
+                Equal("S", app.Services.Single());
             }));
         }
     }

@@ -61,6 +61,21 @@ namespace WarpSpeedChic
                 Closed.AddRange((data.Closed ?? new List<ClosedApp>()).Where(c => c != null && c.Key != null && c.Name != null));
         }
 
+        // Adds to what an earlier round closed. The newest details win, but a stopped service is never forgotten.
+        public void AddClosed(IEnumerable<ClosedApp> apps)
+        {
+            foreach (var app in apps)
+            {
+                var earlier = Closed.FirstOrDefault(c => c.Key.Equals(app.Key, StringComparison.OrdinalIgnoreCase));
+                if (earlier != null)
+                {
+                    app.Services = (earlier.Services ?? new string[0]).Union(app.Services ?? new string[0]).ToArray();
+                    Closed.Remove(earlier);
+                }
+                Closed.Add(app);
+            }
+        }
+
         public void Save()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
