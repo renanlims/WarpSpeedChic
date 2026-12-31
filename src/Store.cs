@@ -23,6 +23,7 @@ namespace WarpSpeedChic
             public List<string> Ticked;
             public List<ClosedApp> Closed;
             public DateTime BootTime;
+            public bool CheckUpdates = true;
         }
 
         readonly string file;
@@ -30,6 +31,8 @@ namespace WarpSpeedChic
 
         public HashSet<string> Ticked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         public List<ClosedApp> Closed = new List<ClosedApp>();
+
+        public bool CheckUpdates = true;
 
         public Store(string folder)
         {
@@ -51,6 +54,7 @@ namespace WarpSpeedChic
             catch (UnauthorizedAccessException) { }
             if (data == null) return;
 
+            CheckUpdates = data.CheckUpdates;
             Ticked.UnionWith((data.Ticked ?? new List<string>()).Where(k => k != null));
             // Boot time is worked out from the clock, so allow it to drift a little.
             if (currentBootTime - data.BootTime.ToUniversalTime() < TimeSpan.FromMinutes(1))
@@ -60,7 +64,7 @@ namespace WarpSpeedChic
         public void Save()
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file));
-            var data = new Data { Ticked = Ticked.ToList(), Closed = Closed, BootTime = bootTime };
+            var data = new Data { Ticked = Ticked.ToList(), Closed = Closed, BootTime = bootTime, CheckUpdates = CheckUpdates };
             var temp = file + ".tmp";
             File.WriteAllText(temp, new JavaScriptSerializer().Serialize(data));
             if (File.Exists(file)) File.Replace(temp, file, null);

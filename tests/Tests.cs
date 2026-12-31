@@ -35,6 +35,7 @@ namespace WarpSpeedChic
             MemoryTests();
             StoreTests();
             CloserTests();
+            UpdaterTests();
             Console.WriteLine(passed + " passed, " + failed + " failed");
             return failed == 0 ? 0 : 1;
         }
@@ -301,6 +302,79 @@ namespace WarpSpeedChic
                 Equal("start Parsec", call);
                 Equal("S", failedNames.Single());
             });
+        }
+
+        const string DownloadUrl = "https://github.com/renanlims/WarpSpeedChic/releases/download/v1.2.0/WarpSpeedChic.exe";
+        static readonly string someHash = new string('a', 64);
+
+        static string ReleaseJson(string tag, string asset, string digest, string url)
+        {
+            return "{\"tag_name\":\"" + tag + "\",\"assets\":[{\"name\":\"other.zip\"},{\"name\":\"" + asset + "\",\"digest\":" + digest + ",\"browser_download_url\":\"" + url + "\"}]}";
+        }
+
+        static void UpdaterTests()
+        {
+            var digest = "\"sha256:" + someHash + "\"";
+            Test("release details are read", () =>
+            {
+                var release = Updater.ParseRelease(ReleaseJson("v1.2.0", "WarpSpeedChic.exe", digest, DownloadUrl));
+                Equal(new Version(1, 2, 0), release.Version);
+                Equal(DownloadUrl, release.Url);
+                Equal(someHash, release.Sha256);
+            });
+            Test("unusable releases are ignored", () =>
+            {
+                foreach (var json in new[] {
+                    ReleaseJson("v1.2.0", "Else.exe", digest, DownloadUrl),
+                    ReleaseJson("v1.2.0", "WarpSpeedChic.exe", "null", DownloadUrl),
+                    ReleaseJson("v1.2.0", "WarpSpeedChic.exe", "\"sha256:123\"", DownloadUrl),
+                    ReleaseJson("v1.2.0", "WarpSpeedChic.exe", digest, "https://github.com/someone/WarpSpeedChic/releases/download/v1/WarpSpeedChic.exe"),
+                    ReleaseJson("latest", "WarpSpeedChic.exe", digest, DownloadUrl),
+                    "{garbage", "", "[]", "{}" })
+                    Equal(null, Updater.ParseRelease(json));
+            });
+            Test("only a higher version counts as newer", () =>
+            {
+                Func<string, string, bool> newer = (offered, current) => Updater.IsNewer(new Release { Version = new Version(offered) }, new Version(current));
+                Equal(true, newer("1.2.0", "1.1.9.0"));
+                Equal(true, newer("1.10.0", "1.9.0.0"));
+                Equal(false, newer("1.2.0", "1.2.0.0"));
+                Equal(false, newer("1.1.0", "1.2.0.0"));
+                Equal(false, Updater.IsNewer(null, new Version(1, 0)));
+            });
+            Test("matching download replaces the program and keeps the old one aside", () => InTempFolder(folder =>
+            {
+                var exe = Path.Combine(folder, "app.exe");
+                File.WriteAllText(exe, "old");
+                // SHA-256 of "new"
+                var release = new Release { Url = DownloadUrl, Sha256 = "11507a0e2f5e69d5dfa40a62a1bd7b6ee57e6bcd85c67c9b8431b36fff21c437" };
+                Updater.Install(release, exe, (url, file) => File.WriteAllText(file, "new"));
+                Equal("new", File.ReadAllText(exe));
+                Equal("old", File.ReadAllText(exe + ".old"));
+                Updater.CleanUp(exe);
+                Equal(1, Directory.GetFiles(folder).Length);
+            }));
+            Test("wrong or failed download changes nothing", () => InTempFolder(folder =>
+            {
+                var exe = Path.Combine(folder, "app.exe");
+                File.WriteAllText(exe, "old");
+                var release = new Release { Url = DownloadUrl, Sha256 = someHash };
+                Throws<InvalidDataException>(() => Updater.Install(release, exe, (url, file) => File.WriteAllText(file, "tampered")));
+                Throws<System.Net.WebException>(() => Updater.Install(release, exe, (url, file) => { File.WriteAllText(file, "half"); throw new System.Net.WebException("lost"); }));
+                Equal("old", File.ReadAllText(exe));
+                Equal(1, Directory.GetFiles(folder).Length);
+            }));
+            Test("update check is on by default and can be turned off", () => InTempFolder(folder =>
+            {
+                var store = new Store(folder);
+                store.Load(DateTime.UtcNow);
+                Equal(true, store.CheckUpdates);
+                store.CheckUpdates = false;
+                store.Save();
+                store = new Store(folder);
+                store.Load(DateTime.UtcNow);
+                Equal(false, store.CheckUpdates);
+            }));
         }
     }
 }
