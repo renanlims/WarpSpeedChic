@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 
 namespace WarpSpeedChic
@@ -32,6 +33,7 @@ namespace WarpSpeedChic
             CatalogTests();
             ScannerTests();
             MemoryTests();
+            StoreTests();
             Console.WriteLine(passed + " passed, " + failed + " failed");
             return failed == 0 ? 0 : 1;
         }
@@ -121,6 +123,54 @@ namespace WarpSpeedChic
                 var vram = Memory.FreeVram();
                 Equal(true, vram == null || vram >= 0);
             });
+        }
+
+        static void InTempFolder(Action<string> body)
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "WarpSpeedChicTests-" + Guid.NewGuid());
+            Directory.CreateDirectory(folder);
+            try { body(folder); }
+            finally { Directory.Delete(folder, true); }
+        }
+
+        static void StoreTests()
+        {
+            var boot = new DateTime(2026, 1, 1, 8, 0, 0, DateTimeKind.Utc);
+            Action<string> save = folder =>
+            {
+                var store = new Store(folder);
+                store.Load(boot);
+                store.Ticked.Add("discord");
+                store.Closed.Add(new ClosedApp { Key = "parsecd", Name = "Parsec", Path = @"C:\p\parsecd.exe", AppId = "id", Services = new[] { "Parsec" } });
+                store.Save();
+            };
+            Test("choices and closed apps survive a restart of the app", () => InTempFolder(folder =>
+            {
+                save(folder);
+                var store = new Store(folder);
+                store.Load(boot.AddSeconds(30));
+                Equal(true, store.Ticked.Contains("DISCORD"));
+                var app = store.Closed.Single();
+                Equal(@"parsecd Parsec C:\p\parsecd.exe id Parsec", string.Join(" ", app.Key, app.Name, app.Path, app.AppId, app.Services[0]));
+            }));
+            Test("closed apps are forgotten after a PC restart", () => InTempFolder(folder =>
+            {
+                save(folder);
+                var store = new Store(folder);
+                store.Load(boot.AddMinutes(2));
+                Equal(0, store.Closed.Count);
+                Equal(1, store.Ticked.Count);
+            }));
+            Test("missing or damaged settings start empty", () => InTempFolder(folder =>
+            {
+                foreach (var content in new[] { null, "{garbage", "", "null", "[1]", "{\"Closed\":[null],\"Ticked\":5}" })
+                {
+                    if (content != null) File.WriteAllText(Path.Combine(folder, "settings.json"), content);
+                    var store = new Store(folder);
+                    store.Load(boot);
+                    Equal(0, store.Ticked.Count + store.Closed.Count);
+                }
+            }));
         }
     }
 }
