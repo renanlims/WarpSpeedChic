@@ -346,7 +346,7 @@ namespace WarpSpeedChic
 
         public static Window LoadXaml(string file, Dictionary<string, string> texts)
         {
-            return (Window)XamlReader.Parse(Regex.Replace(Catalog.ReadResource(file), @"(?<="")\{\{(\w+)\}\}", m => SecurityElement.Escape(texts[m.Groups[1].Value])));
+            return (Window)XamlReader.Parse(Regex.Replace(Catalog.ReadResource(file).Replace("assembly=THIS", "assembly=" + Assembly.GetExecutingAssembly().GetName().Name), @"(?<="")\{\{(\w+)\}\}", m => SecurityElement.Escape(texts[m.Groups[1].Value])));
         }
 
         T Find<T>(string name) where T : class
@@ -358,9 +358,9 @@ namespace WarpSpeedChic
         static void ColourTitleBar(Window window)
         {
             var handle = new WindowInteropHelper(window).Handle;
-            int dark = 1, walnut = 0x171C2B; // BGR
+            int dark = 1, night = 0x050606; // BGR
             DwmSetWindowAttribute(handle, 20, ref dark, 4);
-            DwmSetWindowAttribute(handle, 35, ref walnut, 4);
+            DwmSetWindowAttribute(handle, 35, ref night, 4);
         }
 
         [DllImport("dwmapi.dll")]
