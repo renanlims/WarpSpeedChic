@@ -15,6 +15,14 @@ namespace WarpSpeedChic
         public List<ClosedApp> Closed = new List<ClosedApp>();
         public List<string> Failed = new List<string>();
         public bool ServicesDeclined;
+
+        // Some apps have a helper that starts them again right after they are closed.
+        public void NoteStillRunning(IEnumerable<string> runningKeys)
+        {
+            var running = new HashSet<string>(runningKeys, StringComparer.OrdinalIgnoreCase);
+            foreach (var app in Closed.Where(c => running.Contains(c.Key) && !Failed.Contains(c.Name)))
+                Failed.Add(app.Name);
+        }
     }
 
     static class Closer
@@ -81,7 +89,7 @@ namespace WarpSpeedChic
 
         static ClosedApp Remember(AppRow row)
         {
-            var record = new ClosedApp { Key = row.Key, Name = row.Name, Services = row.Services.Where(WarpSpeedChic.Services.IsRunning).ToArray() };
+            var record = new ClosedApp { Key = row.Key, Name = row.Name, Services = row.Services.Where(WarpSpeedChic.Services.NeedsStopping).ToArray() };
             var app = Catalog.All.FirstOrDefault(a => a.Processes[0].Equals(row.Key, StringComparison.OrdinalIgnoreCase));
             var order = app == null ? new List<string>() : app.Processes.Select(p => p.ToLowerInvariant()).ToList();
             var main = row.Processes.OrderBy(p => order.IndexOf(p.Name.ToLowerInvariant())).ThenBy(p => p.Started).FirstOrDefault();

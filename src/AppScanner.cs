@@ -134,7 +134,8 @@ namespace WarpSpeedChic
             return folders;
         }
 
-        static string PathIfOwnedBy(int id, SecurityIdentifier user)
+        // Without admin rights a SYSTEM process cannot be looked at, which comes back as null.
+        public static SecurityIdentifier OwnerOf(int id)
         {
             var process = OpenProcess(QueryLimitedInformation, false, id);
             if (process == IntPtr.Zero) return null;
@@ -142,17 +143,27 @@ namespace WarpSpeedChic
             try
             {
                 if (!OpenProcessToken(process, TokenQuery, out token)) return null;
-                using (var owner = new WindowsIdentity(token))
-                    if (owner.User != user) return null;
-                var path = new StringBuilder(1024);
-                var size = path.Capacity;
-                return QueryFullProcessImageName(process, 0, path, ref size) ? path.ToString() : null;
+                using (var owner = new WindowsIdentity(token)) return owner.User;
             }
             finally
             {
                 if (token != IntPtr.Zero) CloseHandle(token);
                 CloseHandle(process);
             }
+        }
+
+        static string PathIfOwnedBy(int id, SecurityIdentifier user)
+        {
+            if (OwnerOf(id) != user) return null;
+            var process = OpenProcess(QueryLimitedInformation, false, id);
+            if (process == IntPtr.Zero) return null;
+            try
+            {
+                var path = new StringBuilder(1024);
+                var size = path.Capacity;
+                return QueryFullProcessImageName(process, 0, path, ref size) ? path.ToString() : null;
+            }
+            finally { CloseHandle(process); }
         }
 
         const int QueryLimitedInformation = 0x1000;

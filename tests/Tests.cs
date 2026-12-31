@@ -303,6 +303,23 @@ namespace WarpSpeedChic
                 var result = Closer.Close(new List<AppRow> { row }, 500, neverAsk, (verb, names) => true);
                 Equal("EventLog", string.Join(",", result.Closed.Single().Services));
             });
+            Test("programs run by Windows itself are found, and ours are not mistaken for them", () =>
+            {
+                Equal(true, Services.HasSystemProcess(new[] { "nothing", "winlogon" })); // on every PC, always SYSTEM
+                Equal(false, Services.HasSystemProcess(new[] { Process.GetCurrentProcess().ProcessName }));
+                Equal(false, Services.HasSystemProcess(new[] { "nothing" }));
+            });
+            Test("an app that comes straight back is reported as still open", () =>
+            {
+                var result = new CloseResult();
+                result.Failed.Add("Editor");
+                result.Closed.Add(new ClosedApp { Key = "parsecd", Name = "Parsec" });
+                result.Closed.Add(new ClosedApp { Key = "editor", Name = "Editor" }); // stayed open, but its service stopped
+                result.Closed.Add(new ClosedApp { Key = "fdm", Name = "FDM" });
+                result.NoteStillRunning(new[] { "parsecd", "editor", "other" });
+                Equal("Editor,Parsec", string.Join(",", result.Failed));
+                Equal(3, result.Closed.Count); // still remembered, so its service can be started again
+            });
             Test("only catalog services may be changed", () =>
             {
                 Equal(true, Services.Allowed(new[] { "Parsec" }));
@@ -438,6 +455,8 @@ namespace WarpSpeedChic
                 var text = MainWindow.Summary(result, 0, null);
                 Equal(false, text.Contains(Strings.Get("AllSet")));
                 Equal(true, text.Contains("Editor"));
+                result.Closed.Add(new ClosedApp { Key = "e", Name = "Editor" });
+                Equal(false, MainWindow.Summary(result, 0, null).Contains(Strings.Get("AllSet")));
                 result.Closed.Add(new ClosedApp { Key = "a", Name = "A" });
                 Equal(true, MainWindow.Summary(result, 1L << 30, null).Contains(Strings.Get("AllSet")));
             });

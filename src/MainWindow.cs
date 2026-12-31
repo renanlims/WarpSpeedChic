@@ -181,10 +181,11 @@ namespace WarpSpeedChic
             });
             store.AddClosed(result.Closed);
             store.Save(); // before anything else, so a stopped service is never forgotten
-            await Task.Delay(1500); // Windows takes a moment to hand the memory back
+            await Task.Delay(3000); // time for Windows to hand the memory back, and for apps that restart themselves to do so
             var ramAfter = Memory.FreeRam();
             var vramAfter = await Task.Run(() => Memory.FreeVram());
             await Scan();
+            result.NoteStillRunning(rows.Select(r => r.Row.Key));
             return Summary(result, ramAfter - ramBefore, vramAfter - vramBefore);
         }
 
@@ -197,7 +198,7 @@ namespace WarpSpeedChic
         public static string Summary(CloseResult result, long ramGain, long? vramGain)
         {
             var lines = new List<string>();
-            if (result.Closed.Count > 0)
+            if (result.Closed.Any(c => !result.Failed.Contains(c.Name)))
             {
                 lines.Add(Strings.Get("AllSet"));
                 lines.Add(vramGain == null
