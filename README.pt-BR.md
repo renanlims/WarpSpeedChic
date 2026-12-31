@@ -14,7 +14,7 @@ Feche os apps em segundo plano antes de jogar.
 2. Clique em **Ativar modo jogo** e abra o seu jogo.
 3. Quando terminar, clique em **Parei de jogar** para reabrir o que foi fechado.
 
-Os apps com a etiqueta **Sugerido** são apps comuns de segundo plano. Nada é fechado sem você marcar.
+Os apps com a etiqueta **Sugerido** são apps comuns de segundo plano. Passe o mouse sobre um nome para ver onde o programa está. Nada é fechado sem você marcar.
 
 ## "O Windows protegeu o computador"
 
@@ -26,8 +26,8 @@ O Windows mostra esse aviso para programas de fornecedores que ele não reconhec
 - Os apps reabertos começam do zero. Podem não voltar exatamente para onde você estava.
 - Nada é desinstalado nem desativado de forma permanente. A lista de apps fechados é esquecida quando você reinicia o PC.
 - Componentes do Windows e programas conhecidos de antivírus e anti-cheat não aparecem na lista.
-- Alguns apps, como Parsec e Tailscale, se reabrem sozinhos por meio de um serviço do Windows. Para fechá-los, o Windows pede permissão de administrador. Nada mais precisa dessa permissão.
-- O Steam nunca é sugerido, porque fechá-lo pode fechar o seu jogo.
+- Alguns apps, como Parsec e Tailscale, se reabrem sozinhos por meio de um serviço do Windows. Para fechá-los, o Windows pede permissão de administrador. Nada mais precisa dessa permissão. Eles nunca são sugeridos, porque você pode depender deles para acesso remoto ou VPN.
+- O Steam e os jogos nunca são sugeridos, porque fechar o Steam pode fechar o seu jogo.
 
 ## Privacidade
 
@@ -35,7 +35,7 @@ O app não coleta nada. Ele só acessa a internet para perguntar ao GitHub se ex
 
 ## Sugira um app
 
-Adicione uma linha em [`src/catalog.txt`](src/catalog.txt) e abra um pull request. O formato está explicado no começo do arquivo.
+Adicione uma linha em [`src/catalog.txt`](src/catalog.txt) e abra um pull request. Deixe de fora jogos e o Steam. O formato está explicado no começo do arquivo.
 
 ## Compile você mesmo
 

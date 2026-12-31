@@ -54,10 +54,10 @@ namespace WarpSpeedChic
             });
             Test("catalog names the broken line", () =>
                 Equal(true, Throws<FormatException>(() => Catalog.Parse("broken line")).Message.Contains("broken line")));
-            Test("built-in catalog never suggests Steam or AnyDesk", () =>
+            Test("built-in catalog never suggests Steam, AnyDesk or a game", () =>
             {
                 Equal(true, Catalog.All.Count > 10);
-                Equal(false, Catalog.All.SelectMany(a => a.Processes).Any(p => p.ToLower() == "steam" || p.ToLower() == "anydesk"));
+                Equal(false, Catalog.All.SelectMany(a => a.Processes).Any(p => new[] { "steam", "anydesk", "robloxplayerbeta" }.Contains(p.ToLower())));
             });
             Test("anti-cheat and security programs are protected", () =>
             {
@@ -94,9 +94,23 @@ namespace WarpSpeedChic
             {
                 var row = Group(Proc(1, @"C:\a\foo.exe", "Foo App"))[0];
                 Equal("Foo App", row.Name);
-                Equal("foo", row.Key);
                 Equal(false, row.Suggested);
                 Equal("foo", Group(Proc(1, @"C:\a\foo.exe", " "))[0].Name);
+            });
+            Test("different programs with the same file name stay separate", () =>
+                Equal(2, Group(Proc(1, @"C:\Editor\jre\javaw.exe", "Java"), Proc(2, @"C:\Minecraft\javaw.exe", "Java")).Count));
+            Test("an app keeps its tick after it updates to a new folder", () =>
+            {
+                Func<string, string> key = path => Group(Proc(1, path, ""))[0].Key;
+                Equal(key(@"C:\Foo\app-1.0.9\Foo.exe"), key(@"c:\foo\app-1.0.12\foo.exe"));
+            });
+            Test("the web view shared by many apps is hidden", () =>
+                Equal(0, Group(Proc(1, @"C:\Program Files (x86)\Microsoft\EdgeWebView\msedgewebview2.exe", "WebView2")).Count));
+            Test("apps with a service, such as VPNs, are listed but not suggested", () =>
+            {
+                var row = AppScanner.Group(new List<ProcInfo> { Proc(1, @"C:\t\tailscale-ipn.exe", "") }, Catalog.All, new Dictionary<int, MemoryUse>(), @"C:\Windows")[0];
+                Equal("Tailscale", row.Name);
+                Equal(false, row.Suggested);
             });
             Test("Windows programs are hidden", () => Equal(0, Group(Proc(1, @"C:\WINDOWS\x.exe", "X")).Count));
             Test("catalog programs show even inside Windows", () =>
@@ -118,13 +132,19 @@ namespace WarpSpeedChic
 
         static void MemoryTests()
         {
+            const long gb = 1L << 30;
             Test("no VRAM reading gives no figure", () => Equal(null, Memory.PickAdapter(
-                new Dictionary<string, long> { { "a", 8000 } }, new Dictionary<string, long>())));
-            Test("free VRAM comes from the largest adapter with a reading", () => Equal(6000L, Memory.PickAdapter(
-                new Dictionary<string, long> { { "small", 500 }, { "gpu", 8000 }, { "virtual copy", 9000 } },
-                new Dictionary<string, long> { { "small", 100 }, { "gpu", 2000 } })));
-            Test("adapter without dedicated memory gives no figure", () => Equal(null, Memory.PickAdapter(
-                new Dictionary<string, long> { { "basic", 0 } }, new Dictionary<string, long> { { "basic", 0 } })));
+                new Dictionary<string, long> { { "a", 8 * gb } }, new Dictionary<string, long>())));
+            Test("free VRAM comes from the largest adapter with a reading", () => Equal(6 * gb, Memory.PickAdapter(
+                new Dictionary<string, long> { { "small", 1 * gb }, { "gpu", 8 * gb }, { "virtual copy", 9 * gb } },
+                new Dictionary<string, long> { { "small", 0 }, { "gpu", 2 * gb } })));
+            Test("integrated graphics give no figure", () => Equal(null, Memory.PickAdapter(
+                new Dictionary<string, long> { { "igpu", gb / 8 }, { "basic", 0 } }, new Dictionary<string, long> { { "igpu", 0 }, { "basic", 0 } })));
+            Test("unavailable Windows readings come back empty", () =>
+            {
+                Equal(0, Memory.Query(@"\\0.0.0.0\root\cimv2", "SELECT Name FROM Win32_Process").Count);
+                Equal(0, Memory.Query(@"root\cimv2", "SELECT Name FROM Win32_NoSuchClass").Count);
+            });
             Test("live readings work on this PC", () =>
             {
                 Equal(true, Memory.FreeRam() > 0);
@@ -172,7 +192,8 @@ namespace WarpSpeedChic
             }));
             Test("missing or damaged settings start empty", () => InTempFolder(folder =>
             {
-                foreach (var content in new[] { null, "{garbage", "", "null", "[1]", "{\"Closed\":[null],\"Ticked\":5}" })
+                foreach (var content in new[] { null, "{garbage", "", "null", "[1]", "{\"Closed\":[null],\"Ticked\":5}",
+                    "{\"BootTime\":\"x\"}", "{\"CheckUpdates\":\"x\"}", "{\"BootTime\":99999999999999999999}", "{\"Ticked\":[1,{}]}" })
                 {
                     if (content != null) File.WriteAllText(Path.Combine(folder, "settings.json"), content);
                     var store = new Store(folder);

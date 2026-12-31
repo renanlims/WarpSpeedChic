@@ -36,7 +36,7 @@ Not part of this build. A small "Game profiles" link opens a separate view, so t
 - Exception: a program named in the catalog may be shown even if it lives in the Windows folder (part of Phone Link does).
 - Apps ticked before start ticked. On first run nothing is ticked.
 
-**Catalog.** A plain text file built into the app lists common background apps: friendly name, the processes that make them up, and any service that restarts them. Catalog apps carry a "Suggested" label, and "Tick suggested" selects them all. People can contribute lines.
+**Catalog.** A plain text file built into the app lists common background apps: friendly name, the processes that make them up, and any service that restarts them. Catalog apps carry a "Suggested" label, and "Tick suggested" selects them all. Apps with a service (VPNs, remote access) are listed but not suggested, and games are never in the catalog. People can contribute lines.
 
 **Start.**
 1. If a ticked app has a running catalog service, stop it through one Windows admin prompt. If declined, carry on and say so.

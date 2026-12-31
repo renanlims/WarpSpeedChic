@@ -4,10 +4,10 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Management;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace WarpSpeedChic
 {
@@ -73,7 +73,7 @@ namespace WarpSpeedChic
                 known.TryGetValue(process.Name, out app);
                 if (Catalog.IsProtected(process.Name) || process.Path.IndexOf(@"\Windows Defender", StringComparison.OrdinalIgnoreCase) >= 0 || (app == null && IsInside(process.Path, windowsDir))) continue;
 
-                var key = (app == null ? process.Name : app.Processes[0]).ToLowerInvariant();
+                var key = app == null ? KeyFor(process.Path) : app.Processes[0].ToLowerInvariant();
                 AppRow row;
                 if (!rows.TryGetValue(key, out row))
                 {
@@ -81,7 +81,7 @@ namespace WarpSpeedChic
                     {
                         Key = key,
                         Name = app != null ? app.Name : string.IsNullOrWhiteSpace(process.Description) ? process.Name : process.Description.Trim(),
-                        Suggested = app != null,
+                        Suggested = app != null && app.Services.Length == 0, // a service means a VPN or remote access: the user's call
                         Services = app == null ? new string[0] : app.Services,
                         Processes = new List<ProcInfo>()
                     };
@@ -94,6 +94,13 @@ namespace WarpSpeedChic
                 row.Vram += use.Vram;
             }
             return rows.Values.OrderByDescending(r => r.Ram).ToList();
+        }
+
+        // Many programs share a file name (javaw.exe), so the folder counts too. Numbers do not, because
+        // folders are often named after the version and a tick has to survive an update.
+        static string KeyFor(string path)
+        {
+            return Regex.Replace(path.ToLowerInvariant(), @"\d+(\.\d+)*", "#");
         }
 
         static bool IsInside(string path, string folder)
@@ -113,19 +120,17 @@ namespace WarpSpeedChic
         static List<string> FindAntivirusFolders()
         {
             var folders = new List<string>();
-            try
+            foreach (var product in Memory.Query(@"root\SecurityCenter2", "SELECT pathToSignedProductExe FROM AntiVirusProduct"))
             {
-                using (var searcher = new ManagementObjectSearcher(@"root\SecurityCenter2", "SELECT pathToSignedProductExe FROM AntiVirusProduct"))
-                    foreach (var product in searcher.Get())
-                    {
-                        var exe = Environment.ExpandEnvironmentVariables((product["pathToSignedProductExe"] as string ?? "").Trim('"'));
-                        if (exe.Length < 4 || exe[1] != ':') continue; // Defender reports a link, not a file
-                        var folder = Path.GetDirectoryName(exe);
-                        if (folder != null && folder.Length > 3) folders.Add(folder);
-                    }
+                var exe = Environment.ExpandEnvironmentVariables((product["pathToSignedProductExe"] as string ?? "").Trim('"'));
+                if (exe.Length < 4 || exe[1] != ':') continue; // Defender reports a link, not a file
+                try
+                {
+                    var folder = Path.GetDirectoryName(exe);
+                    if (folder != null && folder.Length > 3) folders.Add(folder);
+                }
+                catch (ArgumentException) { }
             }
-            catch (ManagementException) { }
-            catch (ArgumentException) { }
             return folders;
         }
 

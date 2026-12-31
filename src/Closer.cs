@@ -107,17 +107,21 @@ namespace WarpSpeedChic
         static List<IntPtr> WindowsOf(int processId)
         {
             var windows = new List<IntPtr>();
+            var appId = AppIdOf(processId);
             EnumWindows((window, _) =>
             {
                 int owner, cloaked;
                 Rect rect;
                 GetWindowThreadProcessId(window, out owner);
-                if (owner != processId || !IsWindowVisible(window)) return true;
+                if (!IsWindowVisible(window)) return true;
+                var className = new StringBuilder(64);
+                GetClassName(window, className, className.Capacity);
+                // Windows draws the frame of many Store apps from its own process; the app ID says whose it is.
+                var isFrame = appId != null && className.ToString() == "ApplicationFrameWindow";
+                if (isFrame ? AppIdOfWindow(window) != appId : owner != processId) return true;
                 if ((GetWindowLong(window, ExtendedStyle) & ToolWindow) != 0) return true;
                 if (!GetWindowRect(window, out rect) || rect.Right <= rect.Left || rect.Bottom <= rect.Top) return true;
                 if (DwmGetWindowAttribute(window, Cloaked, out cloaked, 4) == 0 && cloaked == CloakedByApp) return true;
-                var className = new StringBuilder(64);
-                GetClassName(window, className, className.Capacity);
                 if (className.ToString() == "Windows.UI.Core.CoreWindow") return true; // stays "visible" in suspended Store apps
                 windows.Add(window);
                 return true;
@@ -176,6 +180,45 @@ namespace WarpSpeedChic
             catch (InvalidOperationException) { return null; }
             catch (Win32Exception) { return null; }
         }
+
+        static string AppIdOfWindow(IntPtr window)
+        {
+            var storeId = typeof(IPropertyStore).GUID;
+            IPropertyStore properties;
+            if (SHGetPropertyStoreForWindow(window, ref storeId, out properties) != 0) return null;
+            var key = new PropertyKey { Set = new Guid("9F4C2855-9F79-4B39-A8D0-E1D42DE1D5F3"), Id = 5 }; // AppUserModel.ID
+            var value = new PropertyValue();
+            try
+            {
+                return properties.GetValue(ref key, out value) == 0 && value.Type == StringValue ? Marshal.PtrToStringUni(value.Pointer) : null;
+            }
+            finally
+            {
+                PropVariantClear(ref value);
+                Marshal.ReleaseComObject(properties);
+            }
+        }
+
+        const short StringValue = 31;
+
+        [StructLayout(LayoutKind.Sequential, Pack = 4)]
+        struct PropertyKey { public Guid Set; public int Id; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct PropertyValue { public short Type, Reserved1, Reserved2, Reserved3; public IntPtr Pointer, Extra; }
+
+        // The numbered members only hold the places of COM methods this app does not call.
+        [ComImport, Guid("886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        interface IPropertyStore
+        {
+            void M1(); void M2();
+            [PreserveSig] int GetValue(ref PropertyKey key, out PropertyValue value);
+        }
+
+        [DllImport("shell32.dll")]
+        static extern int SHGetPropertyStoreForWindow(IntPtr window, ref Guid id, [MarshalAs(UnmanagedType.Interface)] out IPropertyStore properties);
+        [DllImport("ole32.dll")]
+        static extern int PropVariantClear(ref PropertyValue value);
 
         const int WmClose = 0x0010, ExtendedStyle = -20, ToolWindow = 0x80, Cloaked = 14, CloakedByApp = 1;
 

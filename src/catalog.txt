@@ -2,7 +2,8 @@
 # Format: Name | process, process | service, service
 #  - Processes are .exe names without ".exe". The first one is the app itself; it is what gets reopened.
 #  - Services are only for apps that restart themselves. Leave empty otherwise.
-# Please do not add Steam (closing it can close a running game) or remote-access tools people rely on.
+#    Apps with a service are listed but never suggested, because they are usually VPNs or remote access.
+# Please do not add games, or Steam (closing it can close a running game).
 
 # Browsers
 Opera GX | opera, opera_crashreporter, browser_assistant |
@@ -30,9 +31,8 @@ Otter | Otter |
 Spotify | Spotify |
 Deezer | Deezer |
 
-# Game launchers and leftovers
+# Game launchers
 Epic Games Launcher | EpicGamesLauncher, EpicWebHelper |
-Roblox | RobloxPlayerBeta, RobloxCrashHandler |
 EA app | EADesktop, EALauncher |
 Ubisoft Connect | UbisoftConnect, upc, UplayWebCore |
 GOG Galaxy | GalaxyClient, GalaxyClient Helper |

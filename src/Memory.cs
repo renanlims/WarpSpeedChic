@@ -28,7 +28,7 @@ namespace WarpSpeedChic
             try
             {
                 var used = new Dictionary<string, long>();
-                foreach (var row in Query("SELECT Name, DedicatedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory"))
+                foreach (var row in Query(Cimv2, "SELECT Name, DedicatedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory"))
                 {
                     // luid_0x00000000_0x0000EC79_phys_0
                     var parts = ((string)row["Name"]).Split('_');
@@ -39,14 +39,16 @@ namespace WarpSpeedChic
                 }
                 return PickAdapter(AdapterSizes(), used);
             }
-            catch (ManagementException) { return null; }
             catch (COMException) { return null; }
         }
+
+        // Integrated graphics set aside a little memory of their own, but games run in normal RAM.
+        const long IntegratedLimit = 512L << 20;
 
         // Virtual displays can list the same card twice; only the real one has a usage reading.
         public static long? PickAdapter(Dictionary<string, long> sizes, Dictionary<string, long> used)
         {
-            var best = sizes.Where(s => s.Value > 0 && used.ContainsKey(s.Key)).OrderByDescending(s => s.Value).ToList();
+            var best = sizes.Where(s => s.Value > IntegratedLimit && used.ContainsKey(s.Key)).OrderByDescending(s => s.Value).ToList();
             if (best.Count == 0) return null;
             return Math.Max(0, best[0].Value - used[best[0].Key]);
         }
@@ -54,28 +56,34 @@ namespace WarpSpeedChic
         public static Dictionary<int, MemoryUse> PerProcess()
         {
             var result = new Dictionary<int, MemoryUse>();
-            try
+            foreach (var row in Query(Cimv2, "SELECT IDProcess, WorkingSetPrivate FROM Win32_PerfRawData_PerfProc_Process"))
+                result[Convert.ToInt32(row["IDProcess"])] = new MemoryUse { Ram = Convert.ToInt64(row["WorkingSetPrivate"]) };
+            foreach (var row in Query(Cimv2, "SELECT Name, DedicatedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory"))
             {
-                foreach (var row in Query("SELECT IDProcess, WorkingSetPrivate FROM Win32_PerfRawData_PerfProc_Process"))
-                    result[Convert.ToInt32(row["IDProcess"])] = new MemoryUse { Ram = Convert.ToInt64(row["WorkingSetPrivate"]) };
-                foreach (var row in Query("SELECT Name, DedicatedUsage FROM Win32_PerfFormattedData_GPUPerformanceCounters_GPUProcessMemory"))
-                {
-                    // pid_1234_luid_0x00000000_0x0000EC79_phys_0
-                    var id = int.Parse(((string)row["Name"]).Split('_')[1]);
-                    MemoryUse use;
-                    result.TryGetValue(id, out use);
-                    use.Vram += Convert.ToInt64(row["DedicatedUsage"]);
-                    result[id] = use;
-                }
+                // pid_1234_luid_0x00000000_0x0000EC79_phys_0
+                var id = int.Parse(((string)row["Name"]).Split('_')[1]);
+                MemoryUse use;
+                result.TryGetValue(id, out use);
+                use.Vram += Convert.ToInt64(row["DedicatedUsage"]);
+                result[id] = use;
             }
-            catch (ManagementException) { } // counters missing or disabled: rows show without figures
             return result;
         }
 
-        static IEnumerable<ManagementBaseObject> Query(string wql)
+        const string Cimv2 = @"root\cimv2";
+
+        // Empty when Windows cannot answer: "debloated" PCs may have this service or its counters turned off.
+        public static List<ManagementBaseObject> Query(string scope, string wql)
         {
-            using (var searcher = new ManagementObjectSearcher(wql))
-                return searcher.Get().Cast<ManagementBaseObject>().ToList();
+            try
+            {
+                using (var searcher = new ManagementObjectSearcher(scope, wql))
+                    return searcher.Get().Cast<ManagementBaseObject>().ToList();
+            }
+            catch (ManagementException) { }
+            catch (COMException) { }
+            catch (UnauthorizedAccessException) { }
+            return new List<ManagementBaseObject>();
         }
 
         static Dictionary<string, long> AdapterSizes()

@@ -47,11 +47,7 @@ namespace WarpSpeedChic
             {
                 if (File.Exists(file)) data = new JavaScriptSerializer().Deserialize<Data>(File.ReadAllText(file));
             }
-            // Damaged settings are not worth refusing to start over.
-            catch (ArgumentException) { }
-            catch (InvalidOperationException) { }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            catch (Exception) { } // damaged settings fail in many ways, and none is worth refusing to start over
             if (data == null) return;
 
             CheckUpdates = data.CheckUpdates;

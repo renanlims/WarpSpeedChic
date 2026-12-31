@@ -14,7 +14,7 @@ Close background apps before you play.
 2. Press **Start game mode**, then open your game.
 3. When you finish, press **Done playing** to reopen what was closed.
 
-Apps marked **Suggested** are common background apps. Nothing closes unless you tick it.
+Apps marked **Suggested** are common background apps. Hover over a name to see where the program is. Nothing closes unless you tick it.
 
 ## "Windows protected your PC"
 
@@ -26,8 +26,8 @@ Windows shows this for programs from publishers it does not recognise. Avoiding 
 - Reopened apps start fresh. They may not return to exactly where you left them.
 - Nothing is uninstalled or permanently disabled. The list of closed apps is forgotten when you restart the PC.
 - Windows components and known antivirus and anti-cheat programs are left out of the list.
-- A few apps, such as Parsec and Tailscale, restart themselves through a Windows service. Closing those shows the Windows admin prompt. Nothing else needs admin rights.
-- Steam is never suggested, because closing it can close your game.
+- A few apps, such as Parsec and Tailscale, restart themselves through a Windows service. Closing those shows the Windows admin prompt. Nothing else needs admin rights. They are never suggested, because you may rely on them for remote access or a VPN.
+- Steam and games are never suggested, because closing Steam can close your game.
 
 ## Privacy
 
@@ -35,7 +35,7 @@ The app collects nothing. It goes online only to ask GitHub whether there is a n
 
 ## Suggest an app
 
-Add a line to [`src/catalog.txt`](src/catalog.txt) and open a pull request. The format is explained at the top of the file.
+Add a line to [`src/catalog.txt`](src/catalog.txt) and open a pull request. Please leave out games and Steam. The format is explained at the top of the file.
 
 ## Build it yourself
 

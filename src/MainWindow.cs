@@ -42,6 +42,7 @@ namespace WarpSpeedChic
         public string Vram { get; private set; }
         public double Share { get; private set; }
         public string Name { get { return Row.Name; } }
+        public string Tip { get { return Name + "\n" + Row.Processes.Select(p => p.Path).FirstOrDefault(); } }
         public Visibility SuggestedVisibility { get { return Row.Suggested ? Visibility.Visible : Visibility.Collapsed; } }
         public string Spoken { get { return Name + ", " + Ram + " RAM" + (Row.Suggested ? ", " + Strings.Get("Suggested") : ""); } }
 
@@ -169,21 +170,20 @@ namespace WarpSpeedChic
         {
             var shown = new HashSet<string>(rows.Where(r => r.Ticked).Select(r => r.Row.Key));
             store.Save();
-            long ramBefore = 0, ramAfter = 0;
-            long? vramBefore = null, vramAfter = null;
+            long ramBefore = 0;
+            long? vramBefore = null;
             var result = await Task.Run(() =>
             {
                 ramBefore = Memory.FreeRam();
                 vramBefore = Memory.FreeVram();
                 // Look again: apps start and stop helpers all the time. Only what was ticked on screen is closed.
-                var closing = Closer.Close(ReadRows().Where(r => shown.Contains(r.Key)).ToList(), WaitForAppsMs, AskForce, Services.RunElevated);
-                Thread.Sleep(1500); // Windows takes a moment to hand the memory back
-                ramAfter = Memory.FreeRam();
-                vramAfter = Memory.FreeVram();
-                return closing;
+                return Closer.Close(ReadRows().Where(r => shown.Contains(r.Key)).ToList(), WaitForAppsMs, AskForce, Services.RunElevated);
             });
             store.AddClosed(result.Closed);
-            store.Save();
+            store.Save(); // before anything else, so a stopped service is never forgotten
+            await Task.Delay(1500); // Windows takes a moment to hand the memory back
+            var ramAfter = Memory.FreeRam();
+            var vramAfter = await Task.Run(() => Memory.FreeVram());
             await Scan();
             return Summary(result, ramAfter - ramBefore, vramAfter - vramBefore);
         }

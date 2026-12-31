@@ -23,7 +23,8 @@ namespace WarpSpeedChic
             "vgtray", "vgc", "vgm", "EasyAntiCheat", "EasyAntiCheat_EOS", "BEService", "BattlEye", "FACEIT", "faceitclient",
             "FACEITService", "ESEAClient", "PnkBstrA", "PnkBstrB", "EAAntiCheat.GameService", "EAAntiCheat.GameServiceLauncher",
             "SecurityHealthSystray", "SecurityHealthHost", "MsMpEng", "avastui", "avgui", "mbam", "mbamtray", "bdagent",
-            "egui", "avp", "avpui", "NortonUI", "mcuicnt", "explorer"
+            "egui", "avp", "avpui", "NortonUI", "mcuicnt", "explorer",
+            "msedgewebview2" // draws the contents of many different apps; it closes with the app it belongs to
         };
 
         public static bool IsProtected(string processName)

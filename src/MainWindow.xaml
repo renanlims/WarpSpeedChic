@@ -148,7 +148,7 @@
                     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="76"/><ColumnDefinition Width="76"/></Grid.ColumnDefinitions>
                     <DockPanel VerticalAlignment="Center">
                       <TextBlock DockPanel.Dock="Right" Text="{{Suggested}}" FontSize="13" Foreground="{StaticResource Teal}" VerticalAlignment="Center" Margin="8,0,0,0" Visibility="{Binding SuggestedVisibility}"/>
-                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Tip}"/>
                     </DockPanel>
                     <TextBlock Grid.Column="1" Text="{Binding Ram}" Style="{StaticResource Figure}"/>
                     <TextBlock Grid.Column="2" Text="{Binding Vram}" Style="{StaticResource Figure}"/>
