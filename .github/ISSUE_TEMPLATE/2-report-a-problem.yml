@@ -1,0 +1,25 @@
+name: Report a problem / Relatar um problema
+description: Something didn't close, didn't reopen or didn't work. / Algo não fechou, não reabriu ou não funcionou.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect? / O que aconteceu e o que você esperava?
+      description: Include the message at the bottom of the window, if there was one. Screenshots show your open apps, so check them before posting. / Inclua a mensagem na parte de baixo da janela, se houver. Capturas de tela mostram seus apps abertos, então confira antes de enviar.
+    validations:
+      required: true
+  - type: input
+    id: app
+    attributes:
+      label: Which app was involved? / Qual app estava envolvido?
+      placeholder: Parsec
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true

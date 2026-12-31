@@ -46,9 +46,30 @@ To remove both, untick **Skip the admin prompt**. Do this before deleting the ap
 
 The app collects nothing. It goes online only to ask GitHub whether there is a newer version, and installs one only when you click the update button. Untick **Check for updates** to stop that. Your choices are stored in `%APPDATA%\WarpSpeedChic`.
 
-## Suggest an app
+## Feedback and contributions
 
-Add a line to [`src/catalog.txt`](src/catalog.txt) and open a pull request. Please leave out games and Steam. The format is explained at the top of the file.
+You don't need to know how to code to help. All you need is a free GitHub account, and you can write in English or Portuguese.
+
+- **[Suggest an app](https://github.com/renanlims/WarpSpeedChic/issues/new?template=1-suggest-an-app.yml)** that should be marked **Suggested**.
+- **[Report a problem](https://github.com/renanlims/WarpSpeedChic/issues/new?template=2-report-a-problem.yml)** if something didn't close, didn't reopen or didn't work.
+- **[Share an idea or feedback](https://github.com/renanlims/WarpSpeedChic/issues/new?template=3-share-an-idea.yml)**, including anything you found confusing.
+
+An app doesn't have to be on the suggested list to be closed. You can already tick any app the window shows.
+
+### Add an app yourself
+
+If you're comfortable with GitHub, you can edit the list directly:
+
+1. Open [`src/catalog.txt`](https://github.com/renanlims/WarpSpeedChic/edit/main/src/catalog.txt) for editing. GitHub makes your own copy to work on.
+2. Add one line under the right heading: the app's name, then its `.exe` names without `.exe`, main one first. For example:
+
+   ```text
+   Epic Games Launcher | EpicGamesLauncher, EpicWebHelper |
+   ```
+
+3. Choose **Propose changes**, then **Create pull request**, and say how you tested it.
+
+Leave the part after the last `|` empty unless the app restarts itself through a Windows service. Please leave out games and Steam, because closing them could end someone's game. For code changes, run the tests first (see below).
 
 ## Build it yourself
 

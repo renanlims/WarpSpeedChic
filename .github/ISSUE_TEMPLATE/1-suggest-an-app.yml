@@ -1,0 +1,34 @@
+name: Suggest an app / Sugerir um app
+description: Ask for an app to be marked "Suggested". No coding needed. / Peça para um app aparecer como "Sugerido". Não precisa programar.
+title: "App: "
+labels: ["app suggestion"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: App name / Nome do app
+      placeholder: Discord
+    validations:
+      required: true
+  - type: input
+    id: process
+    attributes:
+      label: File name in Task Manager / Nome do arquivo no Gerenciador de Tarefas
+      description: Press Ctrl+Shift+Esc, right-click the app and choose "Go to details". / Aperte Ctrl+Shift+Esc, clique com o botão direito no app e escolha "Ir para detalhes".
+      placeholder: Discord.exe
+    validations:
+      required: true
+  - type: dropdown
+    id: returns
+    attributes:
+      label: Does it reopen by itself after you close it? / Ele reabre sozinho depois de fechado?
+      options:
+        - "No / Não"
+        - "Yes / Sim"
+        - "I don't know / Não sei"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? / Algo mais?

@@ -1,0 +1,10 @@
+name: Share an idea or feedback / Compartilhar uma ideia ou opinião
+description: Tell us what would make it better, or what is confusing. / Conte o que deixaria o app melhor ou o que está confuso.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea or feedback / Sua ideia ou opinião
+    validations:
+      required: true

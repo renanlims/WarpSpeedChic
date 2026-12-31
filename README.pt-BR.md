@@ -46,9 +46,30 @@ Para remover as duas, desmarque **Pular aviso de admin**. Faça isso antes de ap
 
 O app não coleta nada. Ele só acessa a internet para perguntar ao GitHub se existe uma versão nova, e só instala quando você clica no botão de atualizar. Desmarque **Buscar atualizações** para desligar isso. Suas escolhas ficam em `%APPDATA%\WarpSpeedChic`.
 
-## Sugira um app
+## Opiniões e contribuições
 
-Adicione uma linha em [`src/catalog.txt`](src/catalog.txt) e abra um pull request. Deixe de fora jogos e o Steam. O formato está explicado no começo do arquivo.
+Você não precisa saber programar para ajudar. Basta ter uma conta gratuita no GitHub, e pode escrever em português ou inglês.
+
+- **[Sugira um app](https://github.com/renanlims/WarpSpeedChic/issues/new?template=1-suggest-an-app.yml)** que deveria aparecer como **Sugerido**.
+- **[Relate um problema](https://github.com/renanlims/WarpSpeedChic/issues/new?template=2-report-a-problem.yml)** se algo não fechou, não reabriu ou não funcionou.
+- **[Compartilhe uma ideia ou opinião](https://github.com/renanlims/WarpSpeedChic/issues/new?template=3-share-an-idea.yml)**, inclusive sobre algo que achou confuso.
+
+Um app não precisa estar na lista de sugeridos para ser fechado. Você já pode marcar qualquer app que aparece na janela.
+
+### Adicione um app você mesmo
+
+Se você já conhece o GitHub, pode editar a lista diretamente:
+
+1. Abra [`src/catalog.txt`](https://github.com/renanlims/WarpSpeedChic/edit/main/src/catalog.txt) para editar. O GitHub cria uma cópia sua para você trabalhar.
+2. Adicione uma linha abaixo do título certo: o nome do app e depois os nomes dos arquivos `.exe`, sem o `.exe`, com o principal primeiro. Por exemplo:
+
+   ```text
+   Epic Games Launcher | EpicGamesLauncher, EpicWebHelper |
+   ```
+
+3. Clique em **Propose changes**, depois em **Create pull request**, e conte como você testou.
+
+Deixe vazia a parte depois do último `|`, a não ser que o app se reabra por meio de um serviço do Windows. Deixe de fora jogos e o Steam, porque fechá-los poderia encerrar o jogo de alguém. Para mudanças no código, rode os testes antes (veja abaixo).
 
 ## Compile você mesmo
 
